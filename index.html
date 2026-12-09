@@ -209,7 +209,7 @@ $("product-form").addEventListener("submit", event => {
   if (!file.type.startsWith("image/")) { alert("Selecione um arquivo de imagem."); return; }
   if (file.size > 2 * 1024 * 1024) { alert("A imagem deve ter até 2 MB. Reduza o tamanho da foto e tente novamente."); return; }
   const url = $("prod-link").value.trim();
-  if (!/^https?:\\/\\//i.test(url)) { alert("O link deve começar com https:// ou http://"); return; }
+  if (!/^https?:\/\//i.test(url)) { alert("O link deve começar com https:// ou http://"); return; }
   const reader = new FileReader();
   reader.onload = () => {
     const image = new Image();
