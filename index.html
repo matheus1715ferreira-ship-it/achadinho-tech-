@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1020">
 <meta name="description" content="Vitrine Nexo: ofertas de tecnologia, casa, moda e produtos selecionados para você.">
-<title>Vitrine Nexo — Ofertas e achados</title>
+<title>Vitrine Nexo — Ofertas selecionadas</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#172238;--line:#273550;--text:#f4f7ff;--muted:#9aa9c2;--blue:#60a5fa;--green:#34d399;--red:#f87171}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1c3763 0,transparent 48%),var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -20,7 +20,7 @@ h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.08;letter-spacing:-2px;margi
 .tools{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 18px;flex-wrap:wrap}
 .search{flex:1;min-width:220px;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);font:inherit;outline:none}
 .search:focus,.field input:focus,.field textarea:focus{border-color:var(--blue);outline:none}.count{color:var(--muted);font-size:.9rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:18px;padding-bottom:64px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:18px;padding-bottom:64px;align-items:stretch}
 .card{overflow:hidden;border:1px solid var(--line);border-radius:17px;background:linear-gradient(155deg,var(--panel2),var(--panel));transition:transform .2s,border-color .2s}
 .card:hover{transform:translateY(-4px);border-color:#4776b5}.photo{width:100%;height:205px;object-fit:cover;display:block;background:#0a1222}
 .body{padding:17px;display:flex;flex-direction:column;min-height:205px}.name{font-size:1.08rem;font-weight:750;line-height:1.3}.desc{color:var(--muted);font-size:.9rem;margin:9px 0 15px;flex:1}
@@ -38,7 +38,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 .admin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.admin-row span{overflow-wrap:anywhere}
 .small-btn{border:1px solid #854444;color:#fecaca;background:#3b151b;border-radius:7px;padding:6px 10px;cursor:pointer;flex-shrink:0}
 .status{margin-top:12px;color:var(--green);font-size:.9rem;min-height:1.4em}
-@media(max-width:600px){.hero{padding:48px 0 28px}h1{letter-spacing:-1.2px}.top{min-height:64px}.grid{grid-template-columns:1fr 1fr;gap:11px}.photo{height:145px}.body{padding:12px;min-height:195px}.name{font-size:.96rem}.desc{font-size:.82rem}.price{font-size:1.15rem}.buy{font-size:.86rem;padding:10px 7px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+@media(max-width:600px){.wrap{width:min(100% - 24px,560px)}.hero{padding:42px 0 26px}h1{letter-spacing:-1.2px}.top{min-height:64px;gap:8px}.logo{font-size:1.15rem}.admin-open{font-size:.78rem;padding:8px 9px}.grid{grid-template-columns:1fr;gap:16px}.card{width:100%;min-width:0}.photo{height:auto;aspect-ratio:16/10;object-fit:contain}.body{padding:15px;min-height:0}.name{font-size:1.02rem;overflow-wrap:anywhere}.desc{font-size:.9rem;overflow-wrap:anywhere}.price{font-size:1.2rem}.buy{font-size:.95rem;padding:12px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tools{align-items:stretch}.search{min-width:0;max-width:none;width:100%}}
 @media(max-width:380px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -71,7 +71,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 
   <section class="hero">
     <span class="eyebrow">⚡ OFERTAS SELECIONADAS</span>
-    <h1>Encontre seu próximo <span style="color:var(--blue)">achadinho tech.</span></h1>
+    <h1>Encontre sua próxima <span style="color:var(--blue)">oferta.</span></h1>
     <p>Produtos de tecnologia, acessórios e ofertas selecionadas em um só lugar. Confira os detalhes e aproveite.</p>
   </section>
   <section aria-label="Lista de ofertas">
@@ -103,8 +103,9 @@ try {
     // Não deixe uma lista local vazia apagar os produtos publicados no site.
     if (Array.isArray(savedProducts) && savedProducts.length > 0) {
       const byKey = new Map();
-      [...EMBEDDED_PRODUCTS, ...savedProducts].forEach(p => {
-        const key = (p.link || p.nome || "").trim().toLowerCase();
+      // Dados locais podem acrescentar produtos, mas não sobrescrevem a versão publicada do mesmo produto.
+      [...savedProducts, ...EMBEDDED_PRODUCTS].forEach(p => {
+        const key = String(p.link || p.nome || "").trim().toLowerCase();
         if (key) byKey.set(key, p);
       });
       products = [...byKey.values()];
@@ -119,7 +120,13 @@ function persist() {
   catch (e) { alert("O navegador não conseguiu guardar os produtos. A foto pode ser muito grande; tente uma imagem menor."); return false; }
 }
 function visibleProductText(value) {
-  return String(value || "").replace(/https?:\/\/\S+/gi, "").replace(/\bwww\.\S+/gi, "").trim();
+  // Links de afiliado nunca devem aparecer como texto nos cartões.
+  return String(value || "")
+    .replace(/https?:\/\/[^\s<>"']+/gi, "")
+    .replace(/\bwww\.[^\s<>"']+/gi, "")
+    .replace(/\b(?:www\.)?[\w.-]*amazon\.[a-z.]+\/?[^\s<>"']*/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 function renderProducts(list) {
   grid.replaceChildren();
@@ -136,9 +143,9 @@ function renderProducts(list) {
     const card = document.createElement("article"); card.className = "card";
     if (p.foto) { const img = document.createElement("img"); img.className = "photo"; img.src = p.foto; img.alt = p.nome; img.loading = "lazy"; img.onerror = () => img.remove(); card.append(img); }
     const body = document.createElement("div"); body.className = "body";
-    const name = document.createElement("div"); name.className = "name"; name.textContent = visibleProductText(p.nome);
+    const name = document.createElement("div"); name.className = "name"; name.textContent = visibleProductText(p.nome) || "Produto";
     const desc = document.createElement("p"); desc.className = "desc"; desc.textContent = visibleProductText(p.descricao);
-    const price = document.createElement("div"); price.className = "price"; price.textContent = visibleProductText(p.preco);
+    const price = document.createElement("div"); price.className = "price"; price.textContent = visibleProductText(p.preco) || "Consulte a oferta";
     const link = document.createElement("a"); link.className = "buy"; link.textContent = "Ver oferta"; link.href = p.link;
     link.target = "_blank"; link.rel = "noopener noreferrer sponsored";
     body.append(name, desc, price, link); card.append(body); grid.append(card);
@@ -149,7 +156,7 @@ function renderAdminList() {
   if (!products.length) { list.textContent = "Nenhum produto cadastrado ainda."; return; }
   products.forEach((p, i) => {
     const row = document.createElement("div"); row.className = "admin-row";
-    const label = document.createElement("span"); label.textContent = `${p.nome} — ${p.preco}`;
+    const label = document.createElement("span"); label.textContent = `${visibleProductText(p.nome) || "Produto"} — ${visibleProductText(p.preco) || "Consulte a oferta"}`;
     const del = document.createElement("button"); del.className = "small-btn"; del.type = "button"; del.textContent = "Excluir";
     del.addEventListener("click", () => {
       if (confirm(`Excluir "${p.nome}"?`)) { products.splice(i, 1); if (persist()) refresh(); }
