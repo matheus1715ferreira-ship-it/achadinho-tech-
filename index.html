@@ -169,7 +169,17 @@ function filteredProducts() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   return products.filter(p => `${p.nome} ${p.descricao || ""}`.toLocaleLowerCase("pt-BR").includes(term));
 }
+let ownerUnlocked = false;
 function openAdmin() {
+  if (!ownerUnlocked) {
+    const attempt = prompt("Área do proprietário. Digite a senha:");
+    if (attempt === null) return;
+    if (attempt !== "Nexo@2026") {
+      alert("Senha incorreta.");
+      return;
+    }
+    ownerUnlocked = true;
+  }
   $("admin-panel").style.display = "block";
   $("login-form").style.display = "none";
   $("admin-tools").style.display = "block";
