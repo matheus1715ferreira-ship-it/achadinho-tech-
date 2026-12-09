@@ -98,7 +98,18 @@ const EMBEDDED_PRODUCTS = JSON.parse(document.getElementById("embedded-products"
 let products = EMBEDDED_PRODUCTS;
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) products = JSON.parse(saved);
+  if (saved) {
+    const savedProducts = JSON.parse(saved);
+    // Não deixe uma lista local vazia apagar os produtos publicados no site.
+    if (Array.isArray(savedProducts) && savedProducts.length > 0) {
+      const byKey = new Map();
+      [...EMBEDDED_PRODUCTS, ...savedProducts].forEach(p => {
+        const key = (p.link || p.nome || "").trim().toLowerCase();
+        if (key) byKey.set(key, p);
+      });
+      products = [...byKey.values()];
+    }
+  }
 } catch (error) { console.warn("Não foi possível ler os produtos locais.", error); }
 
 const $ = id => document.getElementById(id);
