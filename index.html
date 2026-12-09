@@ -174,14 +174,48 @@ function filteredProducts() {
   return products.filter(p => `${p.nome} ${p.descricao || ""}`.toLocaleLowerCase("pt-BR").includes(term));
 }
 async function supabaseLogin() {
-  const email = prompt("Digite o e-mail do usuário administrador criado no Supabase:");
+  const email = prompt("Digite o e-mail do administrador. Vamos enviar um link seguro para entrar, sem precisar criar senha:");
   if (!email) return false;
-  const password = prompt("Digite a senha desse usuário do Supabase:");
-  if (password === null || password === "") return false;
-  const response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY }, body: JSON.stringify({ email: email.trim(), password }) });
+  const redirectTo = window.location.origin + window.location.pathname;
+  const response = await fetch(SUPABASE_URL + "/auth/v1/otp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+    body: JSON.stringify({ email: email.trim(), create_user: false, options: { emailRedirectTo: redirectTo } })
+  });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.access_token) { alert("Não foi possível entrar. Confirme se o usuário foi criado em Supabase > Authentication > Users e se e-mail e senha estão corretos."); return false; }
-  supabaseSession = data; localStorage.setItem(AUTH_KEY, JSON.stringify(data)); return true;
+  if (!response.ok) {
+    alert("Não foi possível enviar o link. Confirme se esse e-mail existe em Authentication > Users e se o endereço do site está permitido em Authentication > URL Configuration > Redirect URLs.");
+    return false;
+  }
+  alert("Se esse e-mail estiver cadastrado, o Supabase enviará um link de acesso. Abra o e-mail e clique no link. Depois volte ao site; o painel poderá ser aberto sem senha.");
+  return false;
+}
+async function handleMagicLink() {
+  const params = new URLSearchParams(window.location.search);
+  const tokenHash = params.get("token_hash");
+  const type = params.get("type");
+  if (!tokenHash || !type) return;
+  try {
+    const response = await fetch(SUPABASE_URL + "/auth/v1/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+      body: JSON.stringify({ token_hash: tokenHash, type })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data.access_token) {
+      supabaseSession = data;
+      localStorage.setItem(AUTH_KEY, JSON.stringify(data));
+      window.history.replaceState({}, document.title, window.location.pathname);
+      $("admin-panel").style.display = "block";
+      $("status").textContent = "Acesso confirmado por e-mail. Conectado ao Supabase.";
+      renderAdminList();
+      $("admin-panel").scrollIntoView({behavior:"smooth", block:"start"});
+    } else {
+      alert("O link de acesso expirou ou já foi usado. Clique em Painel do proprietário para solicitar outro.");
+    }
+  } catch (_) {
+    alert("Não foi possível confirmar o link. Tente abrir o link de e-mail novamente.");
+  }
 }
 async function loadRemoteProducts() {
   try {
@@ -276,6 +310,7 @@ $("export-site").addEventListener("click", () => {
 $("year").textContent = new Date().getFullYear();
 refresh();
 loadRemoteProducts();
+handleMagicLink();
 </script>
 
 </body></html>
