@@ -29,7 +29,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:24px 0;color:var
 </main>
 <footer><div class="wrap foot"><span>© <span id="year"></span> Nexo Picks</span><span>Produtos selecionados com cuidado. Compras processadas pela Amazon.</span></div></footer>
 <div class="modal" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="dialog"><div style="display:flex;justify-content:space-between;gap:16px;align-items:start"><div><h2 id="admin-title">Área administrativa</h2><p class="sub">Entre com sua conta para gerenciar os produtos da vitrine.</p></div><button class="secondary" id="close-admin" aria-label="Fechar">✕</button></div>
-<div id="login-area"><div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div><button class="primary" id="login">Entrar</button><p class="status" id="login-status">O login usa Supabase Auth. A conta precisa ser criada no painel do Supabase; este site não oferece cadastro público.</p></div>
+<div id="login-area"><div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div><div class="actions"><button class="primary" id="login">Entrar</button><button class="secondary" id="create-account">Criar minha conta e senha</button></div><p class="status" id="login-status">Digite seu e-mail e crie uma senha só sua. Use o mesmo e-mail e senha depois para entrar.</p></div>
 <div id="manage-area" class="hidden"><p class="sub" id="signed-in"></p><h3 id="form-heading" style="margin:18px 0 8px">Adicionar produto</h3><div class="field"><label for="name">Nome do produto</label><input id="name" maxlength="120" placeholder="Ex.: Mouse sem fio"></div><div class="field"><label for="price">Preço (ex.: R$ 99,90)</label><input id="price" maxlength="40" placeholder="R$ 99,90"></div><div class="field"><label for="category">Categoria</label><select id="category"><option>Acessórios</option><option>Periféricos</option><option>Casa</option><option>Outros</option></select></div><div class="field"><label for="photo">URL da imagem (https://...)</label><input id="photo" type="url" placeholder="https://..."></div><div class="field"><label for="link">Link de afiliado da Amazon</label><input id="link" type="url" placeholder="https://www.amazon.com.br/..."></div><div class="field"><label for="description">Descrição curta</label><textarea id="description" maxlength="400" placeholder="O que vale saber sobre este produto"></textarea></div><div class="actions"><button class="primary" id="save-product">Salvar produto</button><button class="secondary hidden" id="cancel-edit">Cancelar edição</button><button class="secondary" id="logout">Sair</button></div><p class="status" id="manage-status"></p><h3 style="margin:22px 0 8px">Produtos cadastrados</h3><div class="manage-list" id="manage-list"></div></div>
 <p class="status" id="config-note">A publicação visual pode funcionar sem banco; cadastro e login dependem da configuração correta do Supabase e das políticas RLS.</p>
 </div></div>
@@ -79,6 +79,15 @@ async function login(){
  catch(e){$("login-status").textContent="Falha no login: "+e.message}
  finally{$("login").disabled=false}
 }
+$("create-account").onclick=async()=>{
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password){$("login-status").textContent="Digite seu e-mail e a senha que deseja criar.";return}
+ if(password.length<8){$("login-status").textContent="Crie uma senha com pelo menos 8 caracteres.";return}
+ $("create-account").disabled=true;$("login-status").textContent="Criando sua conta…";
+ try{const r=await fetch(SUPABASE_URL+"/auth/v1/signup",{method:"POST",headers,body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Não foi possível criar a conta.");if(d.access_token){session=d; $("login-area").classList.add("hidden");$("manage-area").classList.remove("hidden");$("signed-in").textContent="Conectado como "+(d.user?.email||email)+" • ID: "+d.user.id;await loadProducts();renderManage();$("login-status").textContent=""}else{$("login-status").textContent="Conta criada. Se o Supabase pedir confirmação, abra o e-mail de confirmação e depois entre com seu e-mail e senha."}}
+ catch(e){$("login-status").textContent="Não foi possível criar a conta: "+e.message}
+ finally{$("create-account").disabled=false}
+};
 $("login").onclick=login;$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
 function renderManage(){
  const box=$("manage-list");box.replaceChildren();
