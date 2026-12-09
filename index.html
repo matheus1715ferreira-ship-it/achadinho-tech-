@@ -51,16 +51,14 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 <main class="wrap">
   <section id="admin-panel" aria-label="Painel do proprietário" style="display: none;">
     <div class="admin-head"><h2>⚙ Painel do proprietário</h2><button class="btn neutral" id="close-admin" type="button">Fechar</button></div>
-    <p class="admin-note">Cadastro de produtos da Vitrine Nexo.</p>
-    <div class="actions" style="margin:14px 0 22px">
-      <button class="btn success" id="local-mode" type="button">Abrir cadastro de produtos</button>
-    </div>
-    <p class="admin-note">O cadastro abre sem pedir senha do Supabase. Para que os produtos apareçam para todos, usa “Baixar site atualizado” e publica o arquivo atualizado no GitHub.</p>
-    <form id="login-form" style="display:none;margin:14px 0 22px" aria-hidden="true">
-      <input id="login-email" type="email" autocomplete="username" tabindex="-1" aria-hidden="true">
-      <input id="login-password" type="password" autocomplete="current-password" tabindex="-1" aria-hidden="true">
-      <button type="submit" tabindex="-1">Entrar</button>
-      <button id="reset-password" type="button" tabindex="-1">Redefinir senha</button>
+    <p class="admin-note">Esta área é somente para o proprietário. Entra com a tua conta para cadastrar e gerenciar produtos.</p>
+    <form id="login-form" style="margin:14px 0 22px">
+      <div class="form-grid">
+        <div class="field"><label for="login-email">E-mail do administrador</label><input id="login-email" type="email" autocomplete="username" required placeholder="teu e-mail"></div>
+        <div class="field"><label for="login-password">Senha da conta do administrador</label><input id="login-password" type="password" autocomplete="current-password" required placeholder="Tua senha"></div>
+      </div>
+      <div class="actions"><button class="btn primary" type="submit">Entrar</button><button class="btn" id="reset-password" type="button">Criar / redefinir senha por e-mail</button></div>
+      <p class="admin-note">Os visitantes podem ver os produtos, mas precisam da conta do proprietário para abrir as ferramentas de cadastro.</p>
     </form>
     <div id="admin-tools" style="display:none">
     <form id="product-form">
@@ -329,7 +327,7 @@ async function openAdmin() {
   }
   $("login-form").style.display = "block"; $("admin-tools").style.display = "none";
 }
-$("local-mode").addEventListener("click", () => { localAdminMode = true; $("login-form").style.display = "none"; $("admin-tools").style.display = "block"; $("export-site").style.display = "inline-flex"; $("status").textContent = "Modo de cadastro local aberto. Depois de cadastrar, clique em Baixar site atualizado e envie o index.html ao GitHub para publicar."; renderAdminList(); });
+localAdminMode = false;
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   const email = $("login-email").value.trim(), password = $("login-password").value;
@@ -383,7 +381,7 @@ $("product-form").addEventListener("submit", event => {
   if (file.size > 2 * 1024 * 1024) { alert("A imagem deve ter até 2 MB. Reduza o tamanho da foto e tente novamente."); return; }
   const url = $("prod-link").value.trim();
   if (!/^https?:\/\//i.test(url)) { alert("O link deve começar com https:// ou http://"); return; }
-  if (!supabaseSession?.access_token && !localAdminMode) { alert("Entre no painel ou clique em Abrir cadastro sem login."); return; }
+  if (!supabaseSession?.access_token) { alert("Entra na tua conta de proprietário antes de cadastrar produtos."); return; }
   const reader = new FileReader();
   reader.onload = async () => {
     try {
