@@ -51,7 +51,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 <main class="wrap">
   <section id="admin-panel" aria-label="Painel do proprietário" style="display: none;">
     <div class="admin-head"><h2>⚙ Painel do proprietário</h2><button class="btn neutral" id="close-admin" type="button">Fechar</button></div>
-    <p class="admin-note">Cadastre ofertas aqui. Depois clique em “Baixar site atualizado” e envie o novo index.html ao GitHub para publicar as alterações.</p>
+    <p class="admin-note">Cadastre ofertas aqui. Os produtos novos serão salvos online para aparecerem no computador e no celular. Os produtos antigos que só estão salvos neste navegador precisam ser migrados separadamente.</p>
     <form id="product-form">
       <div class="form-grid">
         <div class="field"><label for="prod-name">Nome do produto *</label><input id="prod-name" required="" maxlength="100" placeholder="Ex.: Fone Bluetooth"></div>
@@ -62,7 +62,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
       </div>
       <div class="actions">
         <button class="btn primary" type="submit">＋ Adicionar produto</button>
-        <button class="btn success" id="export-site" type="button">⬇ Baixar site atualizado</button>
+        <button class="btn success" id="export-site" type="button" style="display:none">⬇ Baixar site atualizado</button>
       </div>
       <div class="status" id="status" role="status"></div>
     </form>
@@ -92,7 +92,11 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
   Como o GitHub Pages publica o código, qualquer pessoa técnica pode encontrá-la.
   Troque a senha antes de publicar e não reutilize senhas pessoais.
 */
-const ADMIN_PASSWORD = "achadinhos123";
+const SUPABASE_URL = "https://xfffuridxsuyjuamuwxb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qj33Jo7GKUp6XEtMz9xhMg_Xtdn4dRU";
+const AUTH_KEY = "vitrine_nexo_supabase_session_v1";
+let supabaseSession = null;
+try { supabaseSession = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (_) { supabaseSession = null; }
 const STORAGE_KEY = "achadinhos_tech_products_v2";
 const EMBEDDED_PRODUCTS = JSON.parse(document.getElementById("embedded-products").textContent || "[]");
 let products = EMBEDDED_PRODUCTS;
@@ -141,7 +145,7 @@ function renderProducts(list) {
   }
   list.forEach(p => {
     const card = document.createElement("article"); card.className = "card";
-    if (p.foto) { const img = document.createElement("img"); img.className = "photo"; img.src = p.foto; img.alt = p.nome; img.loading = "lazy"; img.onerror = () => img.remove(); card.append(img); }
+    if (p.foto || p.foto_url) { const img = document.createElement("img"); img.className = "photo"; img.src = p.foto || p.foto_url; img.alt = p.nome; img.loading = "lazy"; img.onerror = () => img.remove(); card.append(img); }
     const body = document.createElement("div"); body.className = "body";
     const name = document.createElement("div"); name.className = "name"; name.textContent = visibleProductText(p.nome) || "Produto";
     const desc = document.createElement("p"); desc.className = "desc"; desc.textContent = visibleProductText(p.descricao);
@@ -159,7 +163,7 @@ function renderAdminList() {
     const label = document.createElement("span"); label.textContent = `${visibleProductText(p.nome) || "Produto"} — ${visibleProductText(p.preco) || "Consulte a oferta"}`;
     const del = document.createElement("button"); del.className = "small-btn"; del.type = "button"; del.textContent = "Excluir";
     del.addEventListener("click", () => {
-      if (confirm(`Excluir "${p.nome}"?`)) { products.splice(i, 1); if (persist()) refresh(); }
+      if (confirm(`Excluir "${p.nome}"?`)) { (async () => { if (p._remoteId) { if (!supabaseSession?.access_token) { alert("Entre novamente no painel para excluir este produto online."); return; } const response = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(p._remoteId)}`, { method: "DELETE", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token } }); if (!response.ok) { alert("Não foi possível excluir o produto online. Verifique sua sessão e as permissões do Supabase."); return; } } products.splice(i, 1); if (persist()) refresh(); })(); }
     });
     row.append(label, del); list.append(row);
   });
@@ -169,13 +173,34 @@ function filteredProducts() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   return products.filter(p => `${p.nome} ${p.descricao || ""}`.toLocaleLowerCase("pt-BR").includes(term));
 }
-function openAdmin() {
-  const pass = prompt("Digite a senha do proprietário:");
-  if (pass === null) return;
-  if (pass !== ADMIN_PASSWORD) { alert("Senha incorreta."); return; }
-  $("admin-panel").style.display = "block";
-  renderAdminList();
-  $("admin-panel").scrollIntoView({behavior:"smooth", block:"start"});
+async function supabaseLogin() {
+  const email = prompt("Digite o e-mail do usuário administrador criado no Supabase:");
+  if (!email) return false;
+  const password = prompt("Digite a senha desse usuário do Supabase:");
+  if (password === null || password === "") return false;
+  const response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY }, body: JSON.stringify({ email: email.trim(), password }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.access_token) { alert("Não foi possível entrar. Confirme se o usuário foi criado em Supabase > Authentication > Users e se e-mail e senha estão corretos."); return false; }
+  supabaseSession = data; localStorage.setItem(AUTH_KEY, JSON.stringify(data)); return true;
+}
+async function loadRemoteProducts() {
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/products?select=id,nome,preco,descricao,foto_url,link,created_at&order=created_at.desc", { headers: { apikey: SUPABASE_KEY } });
+    if (!response.ok) throw new Error("Falha ao buscar produtos online");
+    const remote = await response.json(); const byKey = new Map();
+    products.forEach(p => byKey.set(String(p.link || p.nome || "").trim().toLowerCase(), p));
+    remote.forEach(p => { const k = String(p.link || p.nome || "").trim().toLowerCase(); if (k) byKey.set(k, { nome: p.nome, preco: p.preco, descricao: p.descricao, foto: p.foto_url, foto_url: p.foto_url, link: p.link, _remoteId: p.id }); });
+    products = [...byKey.values()]; persist(); refresh();
+  } catch (error) { console.warn("Produtos online ainda não puderam ser carregados.", error); }
+}
+async function openAdmin() {
+  if (!supabaseSession?.access_token) { const ok = await supabaseLogin(); if (!ok) return; }
+  else {
+    const check = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token } });
+    if (!check.ok) { localStorage.removeItem(AUTH_KEY); supabaseSession = null; const ok = await supabaseLogin(); if (!ok) return; }
+  }
+  $("admin-panel").style.display = "block"; $("status").textContent = "Conectado ao Supabase. Produtos novos serão publicados online.";
+  renderAdminList(); $("admin-panel").scrollIntoView({behavior:"smooth", block:"start"});
 }
 $("admin-open").addEventListener("click", openAdmin);
 $("close-admin").addEventListener("click", () => $("admin-panel").style.display = "none");
@@ -201,47 +226,37 @@ $("product-form").addEventListener("submit", event => {
   if (file.size > 2 * 1024 * 1024) { alert("A imagem deve ter até 2 MB. Reduza o tamanho da foto e tente novamente."); return; }
   const url = $("prod-link").value.trim();
   if (!/^https?:\/\//i.test(url)) { alert("O link deve começar com https:// ou http://"); return; }
+  if (!supabaseSession?.access_token) { alert("Entre no painel com seu usuário do Supabase antes de cadastrar produtos."); return; }
   const reader = new FileReader();
   reader.onload = async () => {
     try {
-      // Padroniza cada foto como JPEG para melhorar a compatibilidade em celulares
-      // e evitar que formatos como AVIF/HEIC quebrem a exibição em alguns navegadores.
       const foto = await new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => {
-          try {
-            const maxSide = 1200;
-            const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-            const ctx = canvas.getContext("2d");
-            if (!ctx) return reject(new Error("Não foi possível processar a foto."));
-            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.84));
-          } catch (error) { reject(error); }
+          try { const maxSide = 1200; const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight)); const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale)); const ctx = canvas.getContext("2d"); if (!ctx) return reject(new Error("Não foi possível processar a foto.")); ctx.drawImage(image, 0, 0, canvas.width, canvas.height); resolve(canvas.toDataURL("image/jpeg", 0.84)); }
+          catch (error) { reject(error); }
         };
         image.onerror = () => reject(new Error("Este navegador não conseguiu abrir essa foto. Tente JPG ou PNG."));
         image.src = reader.result;
       });
-      products.push({
-        nome: $("prod-name").value.trim(),
-        preco: $("prod-price").value.trim(),
-        descricao: $("prod-desc").value.trim(),
-        foto,
-        link: url
-      });
-      if (persist()) {
-        $("product-form").reset();
-        $("photo-preview").removeAttribute("src");
-        $("photo-preview").style.display = "none";
-        $("photo-filename").textContent = "";
-        $("status").textContent = "Produto adicionado neste navegador. Para todos verem no site, baixe o index.html atualizado e envie-o ao GitHub.";
-        refresh();
-      }
-    } catch (error) {
-      alert(error.message || "Não foi possível processar a foto. Tente JPG ou PNG.");
-    }
+      const userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token } });
+      const user = await userResponse.json().catch(() => ({}));
+      if (!userResponse.ok || !user.id) throw new Error("Sua sessão expirou. Feche o painel e entre novamente.");
+      const binary = atob(foto.split(",")[1]); const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const path = user.id + "/" + crypto.randomUUID() + ".jpg";
+      const upload = await fetch(SUPABASE_URL + "/storage/v1/object/product-images/" + path, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token, "Content-Type": "image/jpeg", "x-upsert": "false" }, body: bytes });
+      if (!upload.ok) throw new Error("Falha ao enviar a foto para o Supabase. Confira as políticas do bucket product-images.");
+      const fotoUrl = SUPABASE_URL + "/storage/v1/object/public/product-images/" + path;
+      const productData = { owner_id: user.id, nome: $("prod-name").value.trim(), preco: $("prod-price").value.trim(), descricao: $("prod-desc").value.trim(), foto_url: fotoUrl, link: url };
+      const insert = await fetch(SUPABASE_URL + "/rest/v1/products", { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(productData) });
+      const inserted = await insert.json().catch(() => ({}));
+      if (!insert.ok) throw new Error("A foto foi enviada, mas o produto não foi salvo no banco. Confira as políticas da tabela products.");
+      const row = Array.isArray(inserted) ? inserted[0] : inserted;
+      products.unshift({ nome: productData.nome, preco: productData.preco, descricao: productData.descricao, foto: fotoUrl, foto_url: fotoUrl, link: url, _remoteId: row.id });
+      persist(); $("product-form").reset(); $("photo-preview").removeAttribute("src"); $("photo-preview").style.display = "none"; $("photo-filename").textContent = "";
+      $("status").textContent = "Produto salvo online! Ele já pode aparecer no celular e em outros dispositivos."; refresh();
+    } catch (error) { alert(error.message || "Não foi possível cadastrar o produto."); }
   };
   reader.onerror = () => alert("Não foi possível carregar a foto.");
   reader.readAsDataURL(file);
@@ -260,6 +275,7 @@ $("export-site").addEventListener("click", () => {
 });
 $("year").textContent = new Date().getFullYear();
 refresh();
+loadRemoteProducts();
 </script>
 
 </body></html>
