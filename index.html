@@ -230,6 +230,39 @@ async function handleMagicLink() {
     alert("Não foi possível confirmar o link. Tente abrir o link de e-mail novamente.");
   }
 }
+async function handlePasswordRecovery() {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const type = hash.get("type");
+  const accessToken = hash.get("access_token");
+  if (type !== "recovery" || !accessToken) return;
+  const password = prompt("Crie uma senha nova para entrar no painel (mínimo 8 caracteres):");
+  if (!password) { alert("A recuperação foi aberta, mas a senha não foi alterada. Abra o link do e-mail novamente quando estiver pronto."); return; }
+  if (password.length < 8) { alert("Use uma senha com pelo menos 8 caracteres e abra o link de recuperação novamente."); return; }
+  const confirmation = prompt("Digite a mesma senha novamente para confirmar:");
+  if (password !== confirmation) { alert("As senhas não coincidem. Abra o link do e-mail novamente e tente outra vez."); return; }
+  try {
+    const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + accessToken },
+      body: JSON.stringify({ password })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || ("HTTP " + response.status));
+    const session = { access_token: accessToken, refresh_token: hash.get("refresh_token"), user: data };
+    supabaseSession = session;
+    localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+    history.replaceState({}, document.title, window.location.pathname);
+    $("login-form").style.display = "none";
+    $("admin-tools").style.display = "block";
+    $("admin-panel").style.display = "block";
+    $("status").textContent = "Senha atualizada. Acesso confirmado; agora sincronize os produtos antigos.";
+    renderAdminList();
+    $("admin-panel").scrollIntoView({behavior:"smooth", block:"start"});
+  } catch (error) {
+    alert("Não foi possível atualizar a senha: " + (error.message || "erro de conexão") + ". Solicite um novo link de recuperação.");
+  }
+}
+
 async function loadRemoteProducts() {
   try {
     const response = await fetch(SUPABASE_URL + "/rest/v1/products?select=id,nome,preco,descricao,foto_url,link,created_at&order=created_at.desc", { headers: { apikey: SUPABASE_KEY } });
@@ -397,6 +430,7 @@ $("year").textContent = new Date().getFullYear();
 refresh();
 loadRemoteProducts();
 handleMagicLink();
+handlePasswordRecovery();
 </script>
 
 </body></html>
