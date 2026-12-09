@@ -170,7 +170,20 @@ function openAdmin() {
 $("admin-open").addEventListener("click", openAdmin);
 $("close-admin").addEventListener("click", () => $("admin-panel").style.display = "none");
 search.addEventListener("input", () => renderProducts(filteredProducts()));
-$("prod-photo").addEventListener("change", () => {\n  const file = $("prod-photo").files[0];\n  const preview = $("photo-preview");\n  const filename = $("photo-filename");\n  if (!file) { preview.removeAttribute("src"); preview.style.display = "none"; filename.textContent = ""; return; }\n  filename.textContent = `Foto selecionada: ${file.name}`;\n  if (!file.type.startsWith("image/")) { preview.style.display = "none"; alert("Selecione um arquivo de imagem."); return; }\n  const reader = new FileReader();\n  reader.onload = () => { preview.src = reader.result; preview.style.display = "block"; };\n  reader.onerror = () => { preview.style.display = "none"; alert("Não foi possível mostrar a prévia da foto."); };\n  reader.readAsDataURL(file);\n});\n\n$("product-form").addEventListener("submit", event => {
+$("prod-photo").addEventListener("change", () => {
+  const file = $("prod-photo").files[0];
+  const preview = $("photo-preview");
+  const filename = $("photo-filename");
+  if (!file) { preview.removeAttribute("src"); preview.style.display = "none"; filename.textContent = ""; return; }
+  filename.textContent = `Foto selecionada: ${file.name}`;
+  if (!file.type.startsWith("image/")) { preview.style.display = "none"; alert("Selecione um arquivo de imagem."); return; }
+  const reader = new FileReader();
+  reader.onload = () => { preview.src = reader.result; preview.style.display = "block"; };
+  reader.onerror = () => { preview.style.display = "none"; alert("Não foi possível mostrar a prévia da foto."); };
+  reader.readAsDataURL(file);
+});
+
+$("product-form").addEventListener("submit", event => {
   event.preventDefault();
   const file = $("prod-photo").files[0];
   if (!file) { alert("Escolha uma foto para o produto."); return; }
