@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101828">
+<meta name="description" content="Achados de tecnologia e produtos úteis com links para comprar na Amazon.">
+<title>Nexo Picks — Achados que valem a pena</title>
+<style>
+:root{--ink:#101828;--muted:#667085;--line:#eaecf0;--bg:#f7f8fa;--brand:#6558f5;--brand2:#5145cd;--green:#067647;--white:#fff;--radius:20px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 36px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:850;letter-spacing:-.7px}.logo{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--brand);color:white;font-weight:900}.navright{display:flex;align-items:center;gap:12px}.adminlink{border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;background:#fff;cursor:pointer}
+.hero{margin:28px auto 24px;border-radius:28px;padding:clamp(28px,6vw,66px);color:#fff;background:radial-gradient(circle at 82% 12%,#847aff 0,transparent 32%),linear-gradient(125deg,#171b35,#342d76 68%,#5d50e7);position:relative;overflow:hidden}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:1.8px;font-weight:800;color:#d7d3ff}.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.02;letter-spacing:-2px;max-width:670px;margin:14px 0}.hero p{color:#e2e1ff;max-width:560px;line-height:1.7;margin:0 0 24px}.herocta{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#29245e;border-radius:12px;padding:13px 17px;font-weight:800;font-size:14px}
+.trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;color:#e4e3ff;font-size:12px}.trust span:before{content:"✓";margin-right:7px;color:#b6ffdb;font-weight:900}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:24px 0 18px}.toolbar h2{font-size:24px;letter-spacing:-.7px;margin:0}.search{width:min(350px,100%);position:relative}.search input{width:100%;border:1px solid #d0d5dd;background:white;border-radius:13px;padding:13px 15px;outline:none}.search input:focus,.field input:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px #6558f51c}
+.categories{display:flex;gap:8px;overflow:auto;padding:2px 0 18px;scrollbar-width:thin}.chip{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;color:#475467;font-weight:700;font-size:12px;cursor:pointer}.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.product{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:transform .18s,box-shadow .18s}.product:hover{transform:translateY(-3px);box-shadow:0 14px 30px #1018280d}.photo{height:210px;background:#f0f2f6;display:grid;place-items:center;overflow:hidden}.photo img{width:100%;height:100%;object-fit:contain;padding:14px}.placeholder{font-size:42px;color:#98a2b3}.pbody{padding:16px;display:flex;flex-direction:column;gap:9px;flex:1}.tag{align-self:flex-start;background:#f1efff;color:#5145cd;border-radius:6px;padding:5px 8px;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.5px}.ptitle{font-size:15px;line-height:1.4;font-weight:800;margin:0}.desc{font-size:12px;color:var(--muted);line-height:1.55;margin:0}.price{font-size:21px;font-weight:900;letter-spacing:-.5px;margin-top:auto;padding-top:8px}.buy{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--brand);color:white;border:0;border-radius:11px;padding:12px;font-weight:800;font-size:13px;cursor:pointer;margin-top:4px}.buy:hover{background:var(--brand2)}.empty{grid-column:1/-1;text-align:center;padding:55px 20px;color:var(--muted);background:#fff;border:1px dashed #d0d5dd;border-radius:18px}.notice{font-size:11px;color:#98a2b3;line-height:1.6;margin:20px 0 40px}
+footer{border-top:1px solid var(--line);background:#fff;padding:24px 0;color:var(--muted);font-size:12px}.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:#1018289c;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}.modal.open{display:flex}.dialog{width:min(600px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 24px 80px #0003}.dialog h2{margin:0 0 7px;font-size:24px;letter-spacing:-.7px}.sub{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 20px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;font-weight:800;color:#344054}.field input,.field textarea,.field select{width:100%;border:1px solid #d0d5dd;border-radius:10px;padding:11px 12px;outline:none;background:white}.field textarea{min-height:80px;resize:vertical}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.primary,.secondary,.danger{border:0;border-radius:10px;padding:11px 15px;font-weight:800;font-size:13px;cursor:pointer}.primary{background:var(--brand);color:white}.secondary{background:#f2f4f7;color:#344054}.danger{background:#fef3f2;color:#b42318}.status{font-size:12px;margin-top:12px;line-height:1.5;color:#b42318;overflow-wrap:anywhere}.status.ok{color:var(--green)}.hidden{display:none!important}.manage-list{display:grid;gap:9px;margin-top:16px}.manage-item{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.manage-item strong{font-size:13px}.manage-item small{display:block;color:var(--muted);margin-top:4px}.tiny{padding:7px 10px;font-size:11px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.photo{height:190px}}
+@media(max-width:640px){.wrap{width:calc(100% - 28px)}.nav{height:62px}.brand{font-size:18px}.logo{width:34px;height:34px}.adminlink{padding:9px 11px}.hero{margin-top:16px;border-radius:21px;padding:29px 22px}.hero h1{letter-spacing:-1.3px}.toolbar{align-items:stretch;flex-direction:column}.search{width:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo{height:155px}.pbody{padding:12px;gap:8px}.ptitle{font-size:13px}.desc{font-size:11px}.price{font-size:17px}.buy{padding:11px 7px;font-size:12px}.tag{font-size:9px}.foot{flex-direction:column}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.photo{height:220px}.hero h1{font-size:32px}.navright{gap:5px}.adminlink{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="#"><span class="logo">N</span><span>Nexo Picks</span></a><div class="navright"><a href="#produtos" class="adminlink">Ver produtos ↓</a><button class="adminlink" id="open-admin">Área do dono</button></div></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Escolhas inteligentes • Tecnologia e utilidades</div><h1>Achados bons.<br>Escolhas melhores.</h1><p>Uma seleção prática de produtos que valem a pena conhecer. Veja os detalhes e confira a oferta na Amazon.</p><a class="herocta" href="#produtos">Explorar produtos <span>↗</span></a><div class="trust"><span>Seleção de produtos</span><span>Compra pela Amazon</span><span>Atualizado pelo administrador</span></div></section>
+<section id="produtos"><div class="toolbar"><h2>Produtos em destaque</h2><div class="search"><input id="search" type="search" placeholder="Buscar produtos..." aria-label="Buscar produtos"></div></div><div class="categories" id="categories"><button class="chip active" data-cat="Todos">Todos</button><button class="chip" data-cat="Acessórios">Acessórios</button><button class="chip" data-cat="Periféricos">Periféricos</button><button class="chip" data-cat="Casa">Casa</button><button class="chip" data-cat="Outros">Outros</button></div><div class="grid" id="products"><div class="empty">Carregando produtos…</div></div><p class="notice">Aviso de afiliado: como associado da Amazon, o administrador pode receber comissão por compras qualificadas, sem custo adicional para você. Preços e disponibilidade podem mudar; confirme as informações na Amazon.</p></section>
+</main>
+<footer><div class="wrap foot"><span>© <span id="year"></span> Nexo Picks</span><span>Produtos selecionados com cuidado. Compras processadas pela Amazon.</span></div></footer>
+<div class="modal" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="dialog"><div style="display:flex;justify-content:space-between;gap:16px;align-items:start"><div><h2 id="admin-title">Área administrativa</h2><p class="sub">Entre com sua conta para gerenciar os produtos da vitrine.</p></div><button class="secondary" id="close-admin" aria-label="Fechar">✕</button></div>
+<div id="login-area"><div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div><button class="primary" id="login">Entrar</button><p class="status" id="login-status">O login usa Supabase Auth. A conta precisa ser criada no painel do Supabase; este site não oferece cadastro público.</p></div>
+<div id="manage-area" class="hidden"><p class="sub" id="signed-in"></p><h3 style="margin:18px 0 8px">Adicionar produto</h3><div class="field"><label for="name">Nome do produto</label><input id="name" maxlength="120" placeholder="Ex.: Mouse sem fio"></div><div class="field"><label for="price">Preço (ex.: R$ 99,90)</label><input id="price" maxlength="40" placeholder="R$ 99,90"></div><div class="field"><label for="category">Categoria</label><select id="category"><option>Acessórios</option><option>Periféricos</option><option>Casa</option><option>Outros</option></select></div><div class="field"><label for="photo">URL da imagem (https://...)</label><input id="photo" type="url" placeholder="https://..."></div><div class="field"><label for="link">Link de afiliado da Amazon</label><input id="link" type="url" placeholder="https://www.amazon.com.br/..."></div><div class="field"><label for="description">Descrição curta</label><textarea id="description" maxlength="400" placeholder="O que vale saber sobre este produto"></textarea></div><div class="actions"><button class="primary" id="save-product">Salvar produto</button><button class="secondary" id="logout">Sair</button></div><p class="status" id="manage-status"></p><h3 style="margin:22px 0 8px">Produtos cadastrados</h3><div class="manage-list" id="manage-list"></div></div>
+<p class="status" id="config-note">A publicação visual pode funcionar sem banco; cadastro e login dependem da configuração correta do Supabase e das políticas RLS.</p>
+</div></div>
+<script>
+const SUPABASE_URL = "https://xfffuridxsuyjuamuwxb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_qj33Jo7GKUp6XEtMz9xhMg_Xtdn4dRU";
+const TABLE = "products";
+const $ = id => document.getElementById(id);
+let session = null, products = [], activeCategory = "Todos";
+$("year").textContent = new Date().getFullYear();
+const headers = (token=null) => ({apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+(token||SUPABASE_ANON_KEY), "Content-Type":"application/json"});
+function money(value){return String(value||"Consulte o preço").trim()}
+function safeUrl(url){try{const u=new URL(url);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
+function render(){
+ const term=$("search").value.trim().toLocaleLowerCase("pt-BR");
+ const list=products.filter(p=>(activeCategory==="Todos"||p.categoria===activeCategory)&&[p.nome,p.descricao,p.categoria].some(v=>String(v||"").toLocaleLowerCase("pt-BR").includes(term)));
+ const grid=$("products");grid.replaceChildren();
+ if(!list.length){const e=document.createElement("div");e.className="empty";e.textContent=products.length?"Nenhum produto encontrado. Tente outra busca ou categoria.":"Ainda não há produtos cadastrados. O administrador pode adicioná-los pela Área do dono.";grid.append(e);return}
+ list.forEach(p=>{
+  const card=document.createElement("article");card.className="product";
+  const photo=document.createElement("div");photo.className="photo";const src=safeUrl(p.foto_url||p.foto);
+  if(src){const img=document.createElement("img");img.src=src;img.alt=p.nome||"Produto";img.loading="lazy";img.onerror=()=>{img.remove();const ph=document.createElement("span");ph.className="placeholder";ph.textContent="◇";photo.append(ph)};photo.append(img)}else{const ph=document.createElement("span");ph.className="placeholder";ph.textContent="◇";photo.append(ph)}
+  const body=document.createElement("div");body.className="pbody";const tag=document.createElement("span");tag.className="tag";tag.textContent=p.categoria||"Destaque";
+  const title=document.createElement("h3");title.className="ptitle";title.textContent=p.nome||"Produto";
+  const desc=document.createElement("p");desc.className="desc";desc.textContent=p.descricao||"Confira os detalhes e a disponibilidade na Amazon.";
+  const price=document.createElement("div");price.className="price";price.textContent=money(p.preco);
+  body.append(tag,title,desc,price);
+  const link=safeUrl(p.link);if(link){const a=document.createElement("a");a.className="buy";a.href=link;a.target="_blank";a.rel="nofollow sponsored noopener";a.textContent="Ver na Amazon ↗";body.append(a)}
+  card.append(photo,body);grid.append(card);
+ });
+}
+$("search").addEventListener("input",render);
+$("categories").addEventListener("click",e=>{const b=e.target.closest("button[data-cat]");if(!b)return;activeCategory=b.dataset.cat;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b));render()});
+async function loadProducts(){
+ $("products").innerHTML='<div class="empty">Carregando produtos…</div>';
+ try{const r=await fetch(SUPABASE_URL+"/rest/v1/"+TABLE+"?select=id,nome,preco,descricao,foto_url,link,created_at&order=created_at.desc",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});if(!r.ok)throw new Error("Supabase respondeu HTTP "+r.status+" ao carregar produtos.");const data=await r.json();products=data.map(p=>({...p,categoria:p.categoria||"Outros"}));render();if(session)renderManage()}
+ catch(err){products=[];render();$("products").innerHTML='<div class="empty">Não foi possível carregar os produtos da nuvem. Verifique a tabela products, a API e as políticas RLS do Supabase.<br><small>'+escapeText(err.message)+'</small></div>'}
+}
+function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function openModal(){$("admin-modal").classList.add("open");$("email").focus()}
+function closeModal(){$("admin-modal").classList.remove("open")}
+$("open-admin").onclick=openModal;$("close-admin").onclick=closeModal;$("admin-modal").addEventListener("click",e=>{if(e.target===$("admin-modal"))closeModal()});
+async function login(){
+ const email=$("email").value.trim(),password=$("password").value;
+ $("login-status").textContent="Verificando login…";$("login").disabled=true;
+ try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers,body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"E-mail ou senha inválidos.");session=d; $("login-area").classList.add("hidden");$("manage-area").classList.remove("hidden");$("signed-in").textContent="Conectado como "+(d.user?.email||email);$("login-status").textContent="";$("config-note").textContent="";await loadProducts();renderManage()}
+ catch(e){$("login-status").textContent="Falha no login: "+e.message}
+ finally{$("login").disabled=false}
+}
+$("login").onclick=login;$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+function renderManage(){
+ const box=$("manage-list");box.replaceChildren();
+ if(!products.length){box.textContent="Nenhum produto carregado.";return}
+ products.forEach(p=>{const row=document.createElement("div");row.className="manage-item";const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=p.nome;const small=document.createElement("small");small.textContent=money(p.preco);info.append(strong,small);const del=document.createElement("button");del.className="danger tiny";del.textContent="Excluir";del.onclick=()=>deleteProduct(p);row.append(info,del);box.append(row)})
+}
+async function saveProduct(){
+ const nome=$("name").value.trim(),preco=$("price").value.trim(),categoria=$("category").value,foto_url=safeUrl($("photo").value.trim()),link=safeUrl($("link").value.trim()),descricao=$("description").value.trim();
+ if(!nome||!preco||!link){$("manage-status").textContent="Preencha nome, preço e link da Amazon.";return}
+ if(!link.includes("amazon.")){$("manage-status").textContent="Use o link válido do produto na Amazon.";return}
+ $("save-product").disabled=true;$("manage-status").textContent="Salvando na nuvem…";
+ try{const payload={nome,preco,categoria,descricao,foto_url,link,owner_id:session.user.id};const r=await fetch(SUPABASE_URL+"/rest/v1/"+TABLE,{method:"POST",headers:{...headers(session.access_token),Prefer:"return=representation"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||d.details||"HTTP "+r.status+" — confira colunas e políticas RLS.");$("manage-status").textContent="Produto salvo na nuvem."; $("manage-status").className="status ok";["name","price","photo","link","description"].forEach(id=>$(id).value="");await loadProducts()}
+ catch(e){$("manage-status").textContent="Não foi possível salvar: "+e.message;$("manage-status").className="status"}
+ finally{$("save-product").disabled=false}
+}
+$("save-product").onclick=saveProduct;
+async function deleteProduct(p){
+ if(!confirm('Excluir "'+p.nome+'" da vitrine?'))return;
+ $("manage-status").textContent="Excluindo…";
+ try{const r=await fetch(SUPABASE_URL+"/rest/v1/"+TABLE+"?id=eq."+encodeURIComponent(p.id),{method:"DELETE",headers:headers(session.access_token)});if(!r.ok)throw new Error("HTTP "+r.status+" — confira a política RLS.");$("manage-status").textContent="Pedido de exclusão enviado.";await loadProducts()}
+ catch(e){$("manage-status").textContent="Não foi possível excluir: "+e.message}
+}
+$("logout").onclick=()=>{session=null;$("manage-area").classList.add("hidden");$("login-area").classList.remove("hidden");$("password").value="";$("login-status").textContent="Você saiu da área administrativa.";};
+loadProducts();
+</script>
+</body></html>
