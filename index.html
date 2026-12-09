@@ -75,7 +75,7 @@ $("open-admin").onclick=openModal;$("close-admin").onclick=closeModal;$("admin-m
 async function login(){
  const email=$("email").value.trim(),password=$("password").value;
  $("login-status").textContent="Verificando login…";$("login").disabled=true;
- try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers,body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"E-mail ou senha inválidos.");session=d; $("login-area").classList.add("hidden");$("manage-area").classList.remove("hidden");$("signed-in").textContent="Conectado como "+(d.user?.email||email);$("login-status").textContent="";$("config-note").textContent="";await loadProducts();renderManage()}
+ try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:headers(),body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"E-mail ou senha inválidos.");session=d; $("login-area").classList.add("hidden");$("manage-area").classList.remove("hidden");$("signed-in").textContent="Conectado como "+(d.user?.email||email);$("login-status").textContent="";$("config-note").textContent="";await loadProducts();renderManage()}
  catch(e){$("login-status").textContent="Falha no login: "+e.message}
  finally{$("login").disabled=false}
 }
@@ -84,7 +84,7 @@ $("create-account").onclick=async()=>{
  if(!email||!password){$("login-status").textContent="Digite seu e-mail e a senha que deseja criar.";return}
  if(password.length<8){$("login-status").textContent="Crie uma senha com pelo menos 8 caracteres.";return}
  $("create-account").disabled=true;$("login-status").textContent="Criando sua conta…";
- try{const r=await fetch(SUPABASE_URL+"/auth/v1/signup",{method:"POST",headers,body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Não foi possível criar a conta.");if(d.access_token){session=d; $("login-area").classList.add("hidden");$("manage-area").classList.remove("hidden");$("signed-in").textContent="Conectado como "+(d.user?.email||email)+" • ID: "+d.user.id;await loadProducts();renderManage();$("login-status").textContent=""}else{$("login-status").textContent="Conta criada. Se o Supabase pedir confirmação, abra o e-mail de confirmação e depois entre com seu e-mail e senha."}}
+ try{const r=await fetch(SUPABASE_URL+"/auth/v1/signup",{method:"POST",headers:headers(),body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Não foi possível criar a conta.");if(d.access_token){session=d; $("login-area").classList.add("hidden");$("manage-area").classList.remove("hidden");$("signed-in").textContent="Conectado como "+(d.user?.email||email)+" • ID: "+d.user.id;await loadProducts();renderManage();$("login-status").textContent=""}else{$("login-status").textContent="Conta criada. Se o Supabase pedir confirmação, abra o e-mail de confirmação e depois entre com seu e-mail e senha."}}
  catch(e){$("login-status").textContent="Não foi possível criar a conta: "+e.message}
  finally{$("create-account").disabled=false}
 };
