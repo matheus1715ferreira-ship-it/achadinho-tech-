@@ -29,7 +29,8 @@ footer{border-top:1px solid var(--line);background:#fff;padding:24px 0;color:var
 </main>
 <footer><div class="wrap foot"><span>© <span id="year"></span> Vitrine Nexo</span><span>Produtos selecionados com cuidado. Compras processadas pela Amazon.</span></div></footer>
 <div class="modal" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="dialog"><div style="display:flex;justify-content:space-between;gap:16px;align-items:start"><div><h2 id="admin-title">Área administrativa</h2><p class="sub">Entre com sua conta para gerenciar os produtos da vitrine.</p></div><button class="secondary" id="close-admin" aria-label="Fechar">✕</button></div>
-<div id="login-area"><div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div><div class="actions"><button class="primary" id="login">Entrar</button><button class="secondary" id="create-account">Criar minha conta e senha</button></div><p class="status" id="login-status">Digite seu e-mail e crie uma senha só sua. Use o mesmo e-mail e senha depois para entrar.</p></div>
+<div id="login-area"><div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div><div class="actions"><button class="primary" id="login">Entrar</button><button class="secondary" id="create-account">Criar minha conta e senha</button><button class="secondary" id="forgot-password">Esqueci minha senha</button></div><p class="status" id="login-status">Digite seu e-mail e crie uma senha só sua. Use o mesmo e-mail e senha depois para entrar.</p></div>
+<div id="reset-area" class="hidden"><p class="sub">Digite uma nova senha para sua conta.</p><div class="field"><label for="new-password">Nova senha (mínimo 8 caracteres)</label><input id="new-password" type="password" autocomplete="new-password" placeholder="Crie uma nova senha"></div><div class="actions"><button class="primary" id="save-new-password">Salvar nova senha</button></div><p class="status" id="reset-status"></p></div>
 <div id="manage-area" class="hidden"><p class="sub" id="signed-in"></p><h3 id="form-heading" style="margin:18px 0 8px">Adicionar produto</h3><div class="field"><label for="name">Nome do produto</label><input id="name" maxlength="120" placeholder="Ex.: Mouse sem fio"></div><div class="field"><label for="price">Preço (ex.: R$ 99,90)</label><input id="price" maxlength="40" placeholder="R$ 99,90"></div><div class="field"><label for="category">Categoria</label><select id="category"><option>Acessórios</option><option>Periféricos</option><option>Casa</option><option>Outros</option></select></div><div class="field"><label for="photo">URL da imagem (https://...)</label><input id="photo" type="url" placeholder="https://..."></div><div class="field"><label for="link">Link de afiliado da Amazon</label><input id="link" type="url" placeholder="https://www.amazon.com.br/..."></div><div class="field"><label for="description">Descrição curta</label><textarea id="description" maxlength="400" placeholder="O que vale saber sobre este produto"></textarea></div><div class="actions"><button class="primary" id="save-product">Salvar produto</button><button class="secondary hidden" id="cancel-edit">Cancelar edição</button><button class="secondary" id="logout">Sair</button></div><p class="status" id="manage-status"></p><h3 style="margin:22px 0 8px">Produtos cadastrados</h3><div class="manage-list" id="manage-list"></div></div>
 <p class="status" id="config-note">A publicação visual pode funcionar sem banco; cadastro e login dependem da configuração correta do Supabase e das políticas RLS.</p>
 </div></div>
@@ -89,6 +90,27 @@ $("create-account").onclick=async()=>{
  finally{$("create-account").disabled=false}
 };
 $("login").onclick=login;$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("forgot-password").onclick=async()=>{
+ const email=$("email").value.trim();
+ if(!email){$("login-status").textContent="Digite seu e-mail primeiro para enviarmos o link de recuperação.";return}
+ $("forgot-password").disabled=true;$("login-status").textContent="Enviando link de recuperação…";
+ try{const r=await fetch(SUPABASE_URL+"/auth/v1/recover",{method:"POST",headers:headers(),body:JSON.stringify({email,redirect_to:"https://matheus1715ferreira-ship-it.github.io/achadinho-tech-/"})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"HTTP "+r.status);$("login-status").textContent="Se esse e-mail estiver cadastrado e a recuperação estiver habilitada, confira sua caixa de entrada e spam. Abra o link neste mesmo navegador para definir a nova senha.";$("login-status").className="status ok"}
+ catch(e){$("login-status").textContent="Não foi possível enviar o link: "+e.message;$("login-status").className="status"}
+ finally{$("forgot-password").disabled=false}
+};
+$("save-new-password").onclick=async()=>{
+ const token=new URLSearchParams(location.hash.slice(1)).get("access_token");
+ const password=$("new-password").value;
+ if(!token){$("reset-status").textContent="O link de recuperação não está válido ou expirou. Solicite outro link.";return}
+ if(password.length<8){$("reset-status").textContent="A nova senha precisa ter pelo menos 8 caracteres.";return}
+ $("save-new-password").disabled=true;$("reset-status").textContent="Atualizando senha…";
+ try{const r=await fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",headers:{...headers(token),Authorization:"Bearer "+token},body:JSON.stringify({password})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"HTTP "+r.status);$("reset-status").textContent="Senha atualizada. Agora você pode entrar com a nova senha.";$("reset-status").className="status ok";$("new-password").value="";history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>{$("reset-area").classList.add("hidden");$("login-area").classList.remove("hidden");$("login-status").textContent="Senha alterada. Entre com a nova senha."},1200)}
+ catch(e){$("reset-status").textContent="Não foi possível alterar a senha: "+e.message;$("reset-status").className="status"}
+ finally{$("save-new-password").disabled=false}
+};
+const hashParams=new URLSearchParams(location.hash.slice(1));
+if(hashParams.get("type")==="recovery"&&hashParams.get("access_token")){$("admin-modal").classList.add("open");$("login-area").classList.add("hidden");$("reset-area").classList.remove("hidden");}
+
 function renderManage(){
  const box=$("manage-list");box.replaceChildren();
  if(!products.length){box.textContent="Nenhum produto carregado.";return}
