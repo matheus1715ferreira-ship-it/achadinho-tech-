@@ -51,14 +51,16 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 <main class="wrap">
   <section id="admin-panel" aria-label="Painel do proprietário" style="display: none;">
     <div class="admin-head"><h2>⚙ Painel do proprietário</h2><button class="btn neutral" id="close-admin" type="button">Fechar</button></div>
-    <p class="admin-note">Entre no painel para cadastrar produtos e sincronizar a lista entre computador e celular.</p>
-    <form id="login-form" style="margin:14px 0 22px">
-      <div class="form-grid">
-        <div class="field"><label for="login-email">E-mail do administrador</label><input id="login-email" type="email" autocomplete="username" required placeholder="teu e-mail"></div>
-        <div class="field"><label for="login-password">Senha do Supabase</label><input id="login-password" type="password" autocomplete="current-password" required placeholder="Senha cadastrada no Supabase"></div>
-      </div>
-      <div class="actions"><button class="btn primary" type="submit">Entrar</button><button class="btn" id="reset-password" type="button">Criar / redefinir senha por e-mail</button><button class="btn success" id="local-mode" type="button">Abrir cadastro sem login</button></div>
-      <p class="admin-note">Se o login do Supabase não funcionar, usa “Abrir cadastro sem login”. Nesse modo, os produtos são preparados neste computador e precisas baixar o index.html e enviá-lo ao GitHub para publicar para todos.</p>
+    <p class="admin-note">Cadastro de produtos da Vitrine Nexo.</p>
+    <div class="actions" style="margin:14px 0 22px">
+      <button class="btn success" id="local-mode" type="button">Abrir cadastro de produtos</button>
+    </div>
+    <p class="admin-note">O cadastro abre sem pedir senha do Supabase. Para que os produtos apareçam para todos, usa “Baixar site atualizado” e publica o arquivo atualizado no GitHub.</p>
+    <form id="login-form" style="display:none;margin:14px 0 22px" aria-hidden="true">
+      <input id="login-email" type="email" autocomplete="username" tabindex="-1" aria-hidden="true">
+      <input id="login-password" type="password" autocomplete="current-password" tabindex="-1" aria-hidden="true">
+      <button type="submit" tabindex="-1">Entrar</button>
+      <button id="reset-password" type="button" tabindex="-1">Redefinir senha</button>
     </form>
     <div id="admin-tools" style="display:none">
     <form id="product-form">
