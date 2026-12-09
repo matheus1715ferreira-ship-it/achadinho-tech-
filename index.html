@@ -51,7 +51,16 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 <main class="wrap">
   <section id="admin-panel" aria-label="Painel do proprietário" style="display: none;">
     <div class="admin-head"><h2>⚙ Painel do proprietário</h2><button class="btn neutral" id="close-admin" type="button">Fechar</button></div>
-    <p class="admin-note">Cadastre ofertas aqui. Os produtos novos serão salvos online para aparecerem no computador e no celular. Os produtos antigos que só estão salvos neste navegador precisam ser migrados separadamente.</p>
+    <p class="admin-note">Entre no painel para cadastrar produtos e sincronizar a lista entre computador e celular.</p>
+    <form id="login-form" style="margin:14px 0 22px">
+      <div class="form-grid">
+        <div class="field"><label for="login-email">E-mail do administrador</label><input id="login-email" type="email" autocomplete="username" required placeholder="teu e-mail"></div>
+        <div class="field"><label for="login-password">Senha do Supabase</label><input id="login-password" type="password" autocomplete="current-password" required placeholder="Senha cadastrada no Supabase"></div>
+      </div>
+      <div class="actions"><button class="btn primary" type="submit">Entrar</button></div>
+      <p class="admin-note">Se ainda não criaste o usuário, no Supabase abre Authentication → Users → Add user e cadastra teu e-mail com uma senha. Não uses a senha do teu e-mail pessoal.</p>
+    </form>
+    <div id="admin-tools" style="display:none">
     <form id="product-form">
       <div class="form-grid">
         <div class="field"><label for="prod-name">Nome do produto *</label><input id="prod-name" required="" maxlength="100" placeholder="Ex.: Fone Bluetooth"></div>
@@ -62,11 +71,13 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
       </div>
       <div class="actions">
         <button class="btn primary" type="submit">＋ Adicionar produto</button>
+        <button class="btn success" id="sync-products" type="button">↻ Sincronizar produtos antigos</button>
         <button class="btn success" id="export-site" type="button" style="display:none">⬇ Baixar site atualizado</button>
       </div>
       <div class="status" id="status" role="status"></div>
     </form>
-    <div class="admin-products"><h3>Produtos cadastrados</h3><div id="admin-list"><div class="admin-row"><span>Mouse Bluetooth Recarregável sem Fio — R$28,44</span><button class="small-btn" type="button">Excluir</button></div></div></div>
+    <div class="admin-products"><h3>Produtos cadastrados</h3><div id="admin-list"><div class="admin-row"><span>Carregando produtos…</span></div></div></div>
+    </div>
   </section>
 
   <section class="hero">
@@ -173,23 +184,24 @@ function filteredProducts() {
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   return products.filter(p => `${p.nome} ${p.descricao || ""}`.toLocaleLowerCase("pt-BR").includes(term));
 }
-async function supabaseLogin() {
-  const email = prompt("Digite o e-mail do administrador. Vamos enviar um link seguro para entrar, sem precisar criar senha:");
-  if (!email) return false;
-  const redirectTo = window.location.origin + window.location.pathname;
-  const response = await fetch(SUPABASE_URL + "/auth/v1/otp", {
+async function supabaseLogin(email, password) {
+  const response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
-    body: JSON.stringify({ email: email.trim(), create_user: false, options: { emailRedirectTo: redirectTo } })
+    body: JSON.stringify({ email: email.trim(), password })
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  if (!response.ok || !data.access_token) {
     const detalhe = data.msg || data.message || data.error_description || data.error || ("HTTP " + response.status);
-    alert("O Supabase recusou o pedido: " + detalhe + "\n\nConfira Authentication > Users e Authentication > URL Configuration > Redirect URLs. Se o erro continuar, mande o texto completo desta mensagem.");
+    alert("Não foi possível entrar: " + detalhe + ". Confirma em Supabase > Authentication > Users se o usuário foi criado e se a senha está correta.");
     return false;
   }
-  alert("Se esse e-mail estiver cadastrado, o Supabase enviará um link de acesso. Abra o e-mail e clique no link. Depois volte ao site; o painel poderá ser aberto sem senha.");
-  return false;
+  supabaseSession = data;
+  localStorage.setItem(AUTH_KEY, JSON.stringify(data));
+  $("login-form").style.display = "none";
+  $("admin-tools").style.display = "block";
+  $("status").textContent = "Login confirmado. Agora sincronize os produtos antigos."; 
+  return true;
 }
 async function handleMagicLink() {
   const params = new URLSearchParams(window.location.search);
@@ -228,15 +240,68 @@ async function loadRemoteProducts() {
     products = [...byKey.values()]; persist(); refresh();
   } catch (error) { console.warn("Produtos online ainda não puderam ser carregados.", error); }
 }
-async function openAdmin() {
-  if (!supabaseSession?.access_token) { const ok = await supabaseLogin(); if (!ok) return; }
-  else {
-    const check = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token } });
-    if (!check.ok) { localStorage.removeItem(AUTH_KEY); supabaseSession = null; const ok = await supabaseLogin(); if (!ok) return; }
-  }
-  $("admin-panel").style.display = "block"; $("status").textContent = "Conectado ao Supabase. Produtos novos serão publicados online.";
-  renderAdminList(); $("admin-panel").scrollIntoView({behavior:"smooth", block:"start"});
+
+async function syncOldProducts() {
+  if (!supabaseSession?.access_token) { alert("Entre no painel antes de sincronizar."); return; }
+  const button = $("sync-products"); button.disabled = true; button.textContent = "Sincronizando…";
+  try {
+    const auth = { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token };
+    const userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: auth });
+    const user = await userResponse.json().catch(() => ({}));
+    if (!userResponse.ok || !user.id) throw new Error("Sua sessão expirou. Entre novamente.");
+    const existingResponse = await fetch(SUPABASE_URL + "/rest/v1/products?select=link", { headers: { ...auth } });
+    if (!existingResponse.ok) throw new Error("Não consegui consultar os produtos online. Verifique as permissões da tabela products.");
+    const existing = await existingResponse.json();
+    const links = new Set(existing.map(p => String(p.link || "").trim().toLowerCase()));
+    let sent = 0, skipped = 0;
+    for (const p of products) {
+      const link = String(p.link || "").trim();
+      if (!link || links.has(link.toLowerCase())) { skipped++; continue; }
+      let fotoUrl = p.foto_url || p.foto || "";
+      if (fotoUrl.startsWith("data:image/")) {
+        const blob = await (await fetch(fotoUrl)).blob();
+        const ext = blob.type.includes("png") ? "png" : "jpg";
+        const path = user.id + "/" + crypto.randomUUID() + "." + ext;
+        const upload = await fetch(SUPABASE_URL + "/storage/v1/object/product-images/" + path, { method: "POST", headers: { ...auth, "Content-Type": blob.type || "image/jpeg", "x-upsert": "false" }, body: blob });
+        if (!upload.ok) throw new Error("Falha ao enviar a foto de " + (p.nome || "um produto") + ". Verifique as permissões do bucket product-images.");
+        fotoUrl = SUPABASE_URL + "/storage/v1/object/public/product-images/" + path;
+      }
+      if (!fotoUrl) { skipped++; continue; }
+      const payload = { owner_id: user.id, nome: p.nome || "Produto", preco: p.preco || "", descricao: p.descricao || "", foto_url: fotoUrl, link };
+      const insert = await fetch(SUPABASE_URL + "/rest/v1/products", { method: "POST", headers: { ...auth, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(payload) });
+      if (!insert.ok) {
+        const detail = await insert.text().catch(() => "");
+        throw new Error("Não consegui salvar " + payload.nome + " no banco. " + detail.slice(0,180));
+      }
+      links.add(link.toLowerCase()); sent++;
+    }
+    await loadRemoteProducts();
+    $("status").textContent = "Sincronização concluída: " + sent + " produto(s) enviado(s); " + skipped + " já existente(s) ou sem foto.";
+    alert("Sincronização concluída! " + sent + " produto(s) novo(s) enviado(s). Atualize o site no celular para conferir.");
+  } catch (error) { alert(error.message || "Falha ao sincronizar produtos."); }
+  finally { button.disabled = false; button.textContent = "↻ Sincronizar produtos antigos"; }
 }
+$("sync-products").addEventListener("click", syncOldProducts);
+
+async function openAdmin() {
+  $("admin-panel").style.display = "block";
+  $("admin-panel").scrollIntoView({behavior:"smooth", block:"start"});
+  if (supabaseSession?.access_token) {
+    const check = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token } });
+    if (check.ok) { $("login-form").style.display = "none"; $("admin-tools").style.display = "block"; $("status").textContent = "Conectado ao Supabase."; renderAdminList(); return; }
+    localStorage.removeItem(AUTH_KEY); supabaseSession = null;
+  }
+  $("login-form").style.display = "block"; $("admin-tools").style.display = "none";
+}
+$("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const email = $("login-email").value.trim(), password = $("login-password").value;
+  if (!email || !password) return;
+  const button = $("login-form").querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Entrando…";
+  try { if (await supabaseLogin(email, password)) { $("login-password").value = ""; renderAdminList(); } }
+  catch (_) { alert("Não foi possível conectar ao Supabase. Confere a internet e tenta novamente."); }
+  finally { button.disabled = false; button.textContent = "Entrar"; }
+});
 $("admin-open").addEventListener("click", openAdmin);
 $("close-admin").addEventListener("click", () => $("admin-panel").style.display = "none");
 search.addEventListener("input", () => renderProducts(filteredProducts()));
