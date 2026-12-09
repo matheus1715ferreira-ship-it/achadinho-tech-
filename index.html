@@ -320,7 +320,6 @@ async function openAdmin() {
   }
   $("login-form").style.display = "block"; $("admin-tools").style.display = "none";
 }
-localAdminMode = false;
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   const email = $("login-email").value.trim(), password = $("login-password").value;
