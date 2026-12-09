@@ -58,7 +58,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
         <div class="field"><label for="prod-price">Preço *</label><input id="prod-price" required="" maxlength="40" placeholder="Ex.: R$ 89,90"></div>
         <div class="field full"><label for="prod-desc">Descrição</label><textarea id="prod-desc" maxlength="240" placeholder="Uma descrição curta do produto"></textarea></div>
         <div class="field"><label for="prod-link">Link da oferta / afiliado *</label><input id="prod-link" type="url" required="" placeholder="https://..."></div>
-        <div class="field"><label for="prod-photo">Foto do produto *</label><input id="prod-photo" type="file" accept="image/*" required=""></div>
+        <div class="field"><label for="prod-photo">Foto do produto *</label><input id="prod-photo" type="file" accept="image/*" required=""><img id="photo-preview" alt="Prévia da foto escolhida" style="display:none;max-width:220px;max-height:180px;object-fit:contain;border:1px solid var(--line);border-radius:10px;margin-top:8px"><span id="photo-filename" style="color:var(--muted);font-size:.82rem"></span></div>
       </div>
       <div class="actions">
         <button class="btn primary" type="submit">＋ Adicionar produto</button>
@@ -159,7 +159,7 @@ function openAdmin() {
 $("admin-open").addEventListener("click", openAdmin);
 $("close-admin").addEventListener("click", () => $("admin-panel").style.display = "none");
 search.addEventListener("input", () => renderProducts(filteredProducts()));
-$("product-form").addEventListener("submit", event => {
+$("prod-photo").addEventListener("change", () => {\n  const file = $("prod-photo").files[0];\n  const preview = $("photo-preview");\n  const filename = $("photo-filename");\n  if (!file) { preview.removeAttribute("src"); preview.style.display = "none"; filename.textContent = ""; return; }\n  filename.textContent = `Foto selecionada: ${file.name}`;\n  if (!file.type.startsWith("image/")) { preview.style.display = "none"; alert("Selecione um arquivo de imagem."); return; }\n  const reader = new FileReader();\n  reader.onload = () => { preview.src = reader.result; preview.style.display = "block"; };\n  reader.onerror = () => { preview.style.display = "none"; alert("Não foi possível mostrar a prévia da foto."); };\n  reader.readAsDataURL(file);\n});\n\n$("product-form").addEventListener("submit", event => {
   event.preventDefault();
   const file = $("prod-photo").files[0];
   if (!file) { alert("Escolha uma foto para o produto."); return; }
