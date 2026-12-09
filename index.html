@@ -57,8 +57,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
         <div class="field"><label for="login-email">E-mail do administrador</label><input id="login-email" type="email" autocomplete="username" required placeholder="teu e-mail"></div>
         <div class="field"><label for="login-password">Senha do Supabase</label><input id="login-password" type="password" autocomplete="current-password" required placeholder="Senha cadastrada no Supabase"></div>
       </div>
-      <div class="actions"><button class="btn primary" type="submit">Entrar</button></div>
-      <p class="admin-note">Se ainda não criaste o usuário, no Supabase abre Authentication → Users → Add user e cadastra teu e-mail com uma senha. Não uses a senha do teu e-mail pessoal.</p>
+      <div class="actions"><button class="btn primary" type="submit">Entrar</button><button class="btn" id="reset-password" type="button">Criar / redefinir senha por e-mail</button></div>
+      <p class="admin-note">Se já criaste teu usuário, usa “Criar / redefinir senha por e-mail” para receber uma mensagem do Supabase e definir a senha sem voltar às configurações do banco.</p>
     </form>
     <div id="admin-tools" style="display:none">
     <form id="product-form">
@@ -301,6 +301,26 @@ $("login-form").addEventListener("submit", async event => {
   try { if (await supabaseLogin(email, password)) { $("login-password").value = ""; renderAdminList(); } }
   catch (_) { alert("Não foi possível conectar ao Supabase. Confere a internet e tenta novamente."); }
   finally { button.disabled = false; button.textContent = "Entrar"; }
+});
+$("reset-password").addEventListener("click", async () => {
+  const email = $("login-email").value.trim();
+  if (!email) { alert("Digite primeiro o e-mail que cadastraste no Supabase."); $("login-email").focus(); return; }
+  const button = $("reset-password"); button.disabled = true; button.textContent = "Enviando…";
+  try {
+    const response = await fetch(SUPABASE_URL + "/auth/v1/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+      body: JSON.stringify({ email, options: { redirectTo: window.location.origin + window.location.pathname } })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = data.msg || data.message || data.error_description || data.error || ("HTTP " + response.status);
+      throw new Error(detail);
+    }
+    alert("Se esse e-mail estiver cadastrado e puder receber recuperação, o Supabase enviará uma mensagem. Abre o e-mail, segue o link e define uma senha nova para entrar no painel.");
+  } catch (error) {
+    alert("Não foi possível solicitar a senha: " + (error.message || "erro de conexão") + ". Confere se o endereço do site está em Authentication → URL Configuration → Redirect URLs.");
+  } finally { button.disabled = false; button.textContent = "Criar / redefinir senha por e-mail"; }
 });
 $("admin-open").addEventListener("click", openAdmin);
 $("close-admin").addEventListener("click", () => $("admin-panel").style.display = "none");
