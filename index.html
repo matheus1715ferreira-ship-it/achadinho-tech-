@@ -57,8 +57,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
         <div class="field"><label for="login-email">E-mail do administrador</label><input id="login-email" type="email" autocomplete="username" required placeholder="teu e-mail"></div>
         <div class="field"><label for="login-password">Senha do Supabase</label><input id="login-password" type="password" autocomplete="current-password" required placeholder="Senha cadastrada no Supabase"></div>
       </div>
-      <div class="actions"><button class="btn primary" type="submit">Entrar</button><button class="btn" id="reset-password" type="button">Criar / redefinir senha por e-mail</button></div>
-      <p class="admin-note">Se já criaste teu usuário, usa “Criar / redefinir senha por e-mail” para receber uma mensagem do Supabase e definir a senha sem voltar às configurações do banco.</p>
+      <div class="actions"><button class="btn primary" type="submit">Entrar</button><button class="btn" id="reset-password" type="button">Criar / redefinir senha por e-mail</button><button class="btn success" id="local-mode" type="button">Abrir cadastro sem login</button></div>
+      <p class="admin-note">Se o login do Supabase não funcionar, usa “Abrir cadastro sem login”. Nesse modo, os produtos são preparados neste computador e precisas baixar o index.html e enviá-lo ao GitHub para publicar para todos.</p>
     </form>
     <div id="admin-tools" style="display:none">
     <form id="product-form">
@@ -107,6 +107,7 @@ const SUPABASE_URL = "https://xfffuridxsuyjuamuwxb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_qj33Jo7GKUp6XEtMz9xhMg_Xtdn4dRU";
 const AUTH_KEY = "vitrine_nexo_supabase_session_v1";
 let supabaseSession = null;
+let localAdminMode = false;
 try { supabaseSession = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (_) { supabaseSession = null; }
 const STORAGE_KEY = "achadinhos_tech_products_v2";
 const EMBEDDED_PRODUCTS = JSON.parse(document.getElementById("embedded-products").textContent || "[]");
@@ -326,6 +327,7 @@ async function openAdmin() {
   }
   $("login-form").style.display = "block"; $("admin-tools").style.display = "none";
 }
+$("local-mode").addEventListener("click", () => { localAdminMode = true; $("login-form").style.display = "none"; $("admin-tools").style.display = "block"; $("export-site").style.display = "inline-flex"; $("status").textContent = "Modo de cadastro local aberto. Depois de cadastrar, clique em Baixar site atualizado e envie o index.html ao GitHub para publicar."; renderAdminList(); });
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   const email = $("login-email").value.trim(), password = $("login-password").value;
@@ -379,7 +381,7 @@ $("product-form").addEventListener("submit", event => {
   if (file.size > 2 * 1024 * 1024) { alert("A imagem deve ter até 2 MB. Reduza o tamanho da foto e tente novamente."); return; }
   const url = $("prod-link").value.trim();
   if (!/^https?:\/\//i.test(url)) { alert("O link deve começar com https:// ou http://"); return; }
-  if (!supabaseSession?.access_token) { alert("Entre no painel com seu usuário do Supabase antes de cadastrar produtos."); return; }
+  if (!supabaseSession?.access_token && !localAdminMode) { alert("Entre no painel ou clique em Abrir cadastro sem login."); return; }
   const reader = new FileReader();
   reader.onload = async () => {
     try {
@@ -392,6 +394,14 @@ $("product-form").addEventListener("submit", event => {
         image.onerror = () => reject(new Error("Este navegador não conseguiu abrir essa foto. Tente JPG ou PNG."));
         image.src = reader.result;
       });
+      if (localAdminMode && !supabaseSession?.access_token) {
+        const product = { nome: $("prod-name").value.trim(), preco: $("prod-price").value.trim(), descricao: $("prod-desc").value.trim(), foto, link: url };
+        products.unshift(product);
+        if (!persist()) { products.shift(); return; }
+        $("product-form").reset(); $("photo-preview").removeAttribute("src"); $("photo-preview").style.display = "none"; $("photo-filename").textContent = "";
+        $("export-site").style.display = "inline-flex"; $("status").textContent = "Produto adicionado neste computador. Clique em Baixar site atualizado e envie o index.html ao GitHub para ele aparecer no celular e para todos os visitantes.";
+        refresh(); renderAdminList(); return;
+      }
       const userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + supabaseSession.access_token } });
       const user = await userResponse.json().catch(() => ({}));
       if (!userResponse.ok || !user.id) throw new Error("Sua sessão expirou. Feche o painel e entre novamente.");
